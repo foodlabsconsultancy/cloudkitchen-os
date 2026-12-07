@@ -1,11 +1,9 @@
 #!/bin/bash
-echo "CloudKitchen OS Setup MacBook"
-brew install colima docker ollama || true
+# One-time setup on a Mac (Apple Silicon).
+set -euo pipefail
+brew install colima docker docker-compose || true
 colima start --cpu 4 --memory 8 --disk 60
-docker compose up -d postgres redis ollama mlflow
-sleep 5
-ollama pull llama3.2:3b
-ollama pull nomic-embed-text
-ollama pull mistral:7b
-echo "Done - run docker compose up -d api"
-echo "Docs: http://localhost:8000/docs"
+[ -f .env ] || { cp .env.example .env; echo "Created .env: edit its passwords and secrets, then re-run."; exit 0; }
+docker compose up -d --build
+echo "API docs: http://localhost:8000/docs"
+echo "Optional AI services: docker compose --profile ai up -d && docker compose exec ollama ollama pull llama3.2:3b"

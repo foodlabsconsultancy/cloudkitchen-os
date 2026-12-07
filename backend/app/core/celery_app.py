@@ -1,4 +1,5 @@
-
 from celery import Celery
-import os
-celery_app = Celery("cloudkitchen", broker=os.getenv("REDIS_URL","redis://localhost:6379"))
+
+from app.core.config import get_settings
+
+celery_app = Celery("cloudkitchen", broker=get_settings().redis_url)
