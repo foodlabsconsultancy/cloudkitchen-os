@@ -1,0 +1,41 @@
+version: '3.8'
+services:
+  postgres:
+    image: ankane/pgvector:latest
+    environment:
+      POSTGRES_USER: ck
+      POSTGRES_PASSWORD: ckpass
+      POSTGRES_DB: cloudkitchen
+    ports: ["5432:5432"]
+    volumes: [pg_data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U ck"]
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+  ollama:
+    image: ollama/ollama:latest
+    ports: ["11434:11434"]
+    volumes: [ollama_data:/root/.ollama]
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:latest
+    command: mlflow server --host 0.0.0.0 --port 5000
+    ports: ["5000:5000"]
+  api:
+    build: ./backend
+    ports: ["8000:8000"]
+    environment:
+      DATABASE_URL: postgresql://ck:ckpass@postgres:5432/cloudkitchen
+      REDIS_URL: redis://redis:6379
+      OLLAMA_HOST: http://ollama:11434
+      SWIGGY_SECRET: swiggy_test_secret
+      ZOMATO_SECRET: zomato_test_secret
+      RAZORPAY_SECRET: rzp_test_secret
+    depends_on:
+      postgres: {condition: service_healthy}
+    volumes: [./backend:/app]
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+
+volumes:
+  pg_data:
+  ollama_data:
